@@ -66,7 +66,62 @@ def run_htr(image_path: Path, engine: str, model_id: str):
     if engine == "trocr":
         return run_htr_trocr(image_path, model_id)
 
+    if engine == "deepseek":
+        return run_htr_deepseek(image_path, model_id)
+
     raise SystemExit(f"moteur HTR inconnu: {engine}")
+
+
+def run_htr_deepseek(image_path: Path, model_id: str):
+    """DeepSeek-OCR : VLM pleine page. Pas de crops, pas de confiance
+    calibree (le modele n'en expose pas) -> 0.0."""
+    import torch
+    from transformers import AutoModel, AutoTokenizer
+
+    model = AutoModel.from_pretrained(
+        model_id,
+        trust_remote_code=True,
+        use_safetensors=True,
+        torch_dtype=torch.bfloat16,
+        device_map="cuda",
+    )
+    tokenizer = AutoTokenizer.from_pretrained(model_id, trust_remote_code=True)
+    model = model.eval().cuda().to(torch.bfloat16)
+
+    import contextlib
+    import io
+    import tempfile
+
+    # infer() affiche le texte sur stdout et renvoie (None, nb_tokens) :
+    # on capture la sortie pour recuperer la transcription.
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        result = model.infer(
+            tokenizer,
+            prompt="<image>\nFree OCR. ",
+            image_file=str(image_path),
+            # output_path est cree par os.makedirs() meme avec save_results=False :
+            # une chaine vide fait echouer le run.
+            output_path=tempfile.mkdtemp(prefix="deepseek_ocr_"),
+            base_size=1024,
+            image_size=640,
+            crop_mode=False,
+            save_results=False,
+            test_compress=False,
+        )
+
+    first = result[0] if isinstance(result, (list, tuple)) else None
+    text = first or buffer.getvalue().strip() or str(result)
+
+    # Le code distant imprime des lignes de diagnostic avant la transcription :
+    # elles gonfleraient le WER si on les gardait.
+    debug_prefixes = ("====", "BASE:", "NO PATCHES", "directly resize")
+    kept = [
+        line
+        for line in text.splitlines()
+        if not line.strip().startswith(debug_prefixes)
+    ]
+    return "\n".join(kept).strip(), 0.0
 
 
 def run_htr_trocr(image_path: Path, model_id: str):
@@ -121,7 +176,7 @@ def run_tts(text: str, out_wav: Path) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--engine", choices=["paddle", "trocr"], default="paddle")
+    ap.add_argument("--engine", choices=["paddle", "trocr", "deepseek"], default="paddle")
     ap.add_argument(
         "--model",
         default="dj0w/trocr-french-handwriting-v5",

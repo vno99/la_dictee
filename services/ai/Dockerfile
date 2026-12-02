@@ -4,7 +4,8 @@ WORKDIR /app
 ENV PYTHONPATH=/app
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 python3-pip python-is-python3 \
+    && apt-get install -y --no-install-recommends \
+       python3 python3-pip python-is-python3 python3-dev build-essential \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .

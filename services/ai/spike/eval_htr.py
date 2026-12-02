@@ -54,15 +54,20 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Mesure le WER normalise d'un moteur HTR.")
     ap.add_argument("--image", required=True, type=Path)
     ap.add_argument("--reference", required=True, type=Path)
-    ap.add_argument("--engine", default="paddle", choices=["paddle", "trocr"])
-    ap.add_argument("--model", default="dj0w/trocr-french-handwriting-v5")
+    ap.add_argument("--engine", default="paddle", choices=["paddle", "trocr", "deepseek"])
+    ap.add_argument("--model", default=None)
     args = ap.parse_args()
 
+    default_model = (
+        "deepseek-ai/DeepSeek-OCR"
+        if args.engine == "deepseek"
+        else "dj0w/trocr-french-handwriting-v5"
+    )
     report = evaluate(
         args.image,
         args.reference.read_text(encoding="utf-8"),
         args.engine,
-        args.model,
+        args.model or default_model,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0

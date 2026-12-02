@@ -3,3 +3,15 @@ uvicorn
 pytest
 httpx
 torch
+transformers==4.46.3
+accelerate
+torchvision
+pillow
+addict
+matplotlib
+requests
+einops
+easydict
+scipy
+pyyaml
+opencv-python-headless
