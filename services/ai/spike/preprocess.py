@@ -18,13 +18,33 @@ def deskew(image: Image.Image) -> Image.Image:
     _, eigvecs = np.linalg.eigh(cov)
     v = eigvecs[:, -1]
     angle = float(np.degrees(np.arctan2(v[1], v[0])))
+    # Un crop d'une seule ligne donne un axe instable : au-delà de 15° on
+    # considère l'estimation comme du bruit et on ne touche pas à l'image.
+    if abs(angle) > 15:
+        return image
     return image.rotate(angle, resample=Image.BICUBIC, expand=False)
 
 
 def binarize(image: Image.Image) -> Image.Image:
-    """Seuillage simple sur la luminance moyenne."""
+    """Seuillage d'Otsu : contrairement à un seuil sur la moyenne, il ne
+    noircit pas les crops clairs à texte fin."""
     arr = np.asarray(image.convert("L"))
-    return Image.fromarray(np.where(arr < arr.mean() * 0.85, 0, 255).astype("uint8"))
+    hist, _ = np.histogram(arr, bins=256, range=(0, 256))
+    total = arr.size
+    sum_total = float(np.dot(np.arange(256), hist))
+    sum_b, w_b, max_var, threshold = 0.0, 0, -1.0, 127
+    for t in range(256):
+        w_b += int(hist[t])
+        if w_b == 0:
+            continue
+        w_f = total - w_b
+        if w_f == 0:
+            break
+        sum_b += t * hist[t]
+        var = w_b * w_f * (sum_b / w_b - (sum_total - sum_b) / w_f) ** 2
+        if var > max_var:
+            max_var, threshold = var, t
+    return Image.fromarray(np.where(arr < threshold, 0, 255).astype("uint8"))
 
 
 def segment_lines(image_path: Path) -> list[Image.Image]:

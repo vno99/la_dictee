@@ -52,7 +52,8 @@ def run_htr(image_path: Path, engine: str, model_id: str):
         # entière : la segmentation par boîtes PaddleOCR fusionne des colonnes.
         lines, scores = [], []
         for crop in segment_lines(image_path):
-            for page in ocr.predict(np.array(crop)) or []:
+            # RGB explicite : le préprocesseur UVDoc attend 3 canaux.
+            for page in ocr.predict(np.array(crop.convert("RGB"))) or []:
                 # Clés au pluriel (rec_texts/rec_scores) selon la version.
                 texts = page.get("rec_texts") or page.get("rec_text") or []
                 page_scores = page.get("rec_scores") or page.get("rec_score") or []

@@ -40,3 +40,33 @@ def evaluate(image: Path, reference: str, engine: str, model_id: str) -> dict:
         "confidence": confidence,
         "lines": recognized.splitlines(),
     }
+
+
+def main() -> int:
+    import argparse
+    import json
+    import sys
+
+    # Console Windows en cp1252 : la sortie HTR peut contenir des caractères
+    # hors Latin-1.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    ap = argparse.ArgumentParser(description="Mesure le WER normalise d'un moteur HTR.")
+    ap.add_argument("--image", required=True, type=Path)
+    ap.add_argument("--reference", required=True, type=Path)
+    ap.add_argument("--engine", default="paddle", choices=["paddle", "trocr"])
+    ap.add_argument("--model", default="dj0w/trocr-french-handwriting-v5")
+    args = ap.parse_args()
+
+    report = evaluate(
+        args.image,
+        args.reference.read_text(encoding="utf-8"),
+        args.engine,
+        args.model,
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
