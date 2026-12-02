@@ -69,7 +69,45 @@ def run_htr(image_path: Path, engine: str, model_id: str):
     if engine == "deepseek":
         return run_htr_deepseek(image_path, model_id)
 
+    if engine == "lighton":
+        return run_htr_lighton(image_path, model_id)
+
     raise SystemExit(f"moteur HTR inconnu: {engine}")
+
+
+def run_htr_lighton(image_path: Path, model_id: str):
+    """LightOnOCR-3 : VLM pleine page, prompt vide = transcription seule.
+    Pas de confiance calibree -> 0.0."""
+    import torch
+    from PIL import Image
+    from transformers import AutoModelForImageTextToText, LightOnOcrProcessor
+
+    processor = LightOnOcrProcessor.from_pretrained(model_id)
+    model = (
+        AutoModelForImageTextToText.from_pretrained(model_id, dtype=torch.bfloat16)
+        .to("cuda")
+        .eval()
+    )
+
+    image = Image.open(image_path).convert("RGB")
+    conversation = [
+        {
+            "role": "user",
+            "content": [{"type": "image", "image": image}],
+        }
+    ]
+    inputs = processor.apply_chat_template(
+        conversation,
+        add_generation_prompt=True,
+        tokenize=True,
+        return_dict=True,
+        return_tensors="pt",
+    ).to("cuda")
+
+    with torch.no_grad():
+        output_ids = model.generate(**inputs, max_new_tokens=1024)
+    generated = output_ids[0, inputs["input_ids"].shape[1]:]
+    return processor.decode(generated, skip_special_tokens=True), 0.0
 
 
 def run_htr_deepseek(image_path: Path, model_id: str):
@@ -176,7 +214,9 @@ def run_tts(text: str, out_wav: Path) -> bool:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--engine", choices=["paddle", "trocr", "deepseek"], default="paddle")
+    ap.add_argument(
+        "--engine", choices=["paddle", "trocr", "deepseek", "lighton"], default="paddle"
+    )
     ap.add_argument(
         "--model",
         default="dj0w/trocr-french-handwriting-v5",
