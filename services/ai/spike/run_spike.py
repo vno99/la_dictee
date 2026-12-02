@@ -37,22 +37,71 @@ def guard(imgs, refs, indir) -> int:
     return 2
 
 
-def run_htr(image_path: Path, engine: str):
+def run_htr(image_path: Path, engine: str, model_id: str):
     """Transcrit une image -> (texte, confiance 0..1). Imports tardifs (GPU)."""
     if engine == "paddle":
+        import numpy as np
         from paddleocr import PaddleOCR
 
-        ocr = PaddleOCR(use_angle_cls=True, lang="fr")
-        result = ocr.ocr(str(image_path), cls=True)
+        from preprocess import segment_lines
+
+        # enable_mkldnn=False : contourne le bug oneDNN/PIR de paddlepaddle sur
+        # Windows CPU (ConvertPirAttribute2RuntimeAttribute not support).
+        ocr = PaddleOCR(lang="fr", enable_mkldnn=False)
+        # On transcrit les crops de lignes issus du prétraitement, pas la page
+        # entière : la segmentation par boîtes PaddleOCR fusionne des colonnes.
         lines, scores = [], []
-        for page in result or []:
-            for box in page or []:
-                lines.append(box[1][0])
-                scores.append(float(box[1][1]))
+        for crop in segment_lines(image_path):
+            for page in ocr.predict(np.array(crop)) or []:
+                # Clés au pluriel (rec_texts/rec_scores) selon la version.
+                texts = page.get("rec_texts") or page.get("rec_text") or []
+                page_scores = page.get("rec_scores") or page.get("rec_score") or []
+                lines.extend(texts)
+                scores.extend(float(s) for s in page_scores)
         text = "\n".join(lines)
         conf = sum(scores) / len(scores) if scores else 0.0
         return text, conf
+
+    if engine == "trocr":
+        return run_htr_trocr(image_path, model_id)
+
     raise SystemExit(f"moteur HTR inconnu: {engine}")
+
+
+def run_htr_trocr(image_path: Path, model_id: str):
+    """TrOCR ligne a ligne. TrOCR attend une seule ligne : on detecte les
+    boites avec PaddleOCR, on decoupe, puis on transcrit chaque ligne."""
+    import torch
+    from PIL import Image
+    from transformers import TrOCRProcessor, VisionEncoderDecoderModel
+
+    from paddleocr import PaddleOCR
+
+    det = PaddleOCR(lang="fr", enable_mkldnn=False)
+    page = next(iter(det.predict(str(image_path))))
+    polys = page.get("dt_polys") or []
+
+    img = Image.open(image_path).convert("RGB")
+    processor = TrOCRProcessor.from_pretrained(model_id)
+    model = VisionEncoderDecoderModel.from_pretrained(model_id).eval()
+
+    lines, scores = [], []
+    for poly in polys:
+        x0, y0 = poly.min(axis=0)
+        x1, y1 = poly.max(axis=0)
+        crop = img.crop((int(x0), int(y0), int(x1), int(y1)))
+        pixel_values = processor(images=crop, return_tensors="pt").pixel_values
+        with torch.no_grad():
+            ids = model.generate(pixel_values, max_new_tokens=128)
+            # Confiance = exp(-perte) sur les tokens generes.
+            loss = model(pixel_values, labels=ids).loss
+            conf = float(torch.exp(-loss))
+        lines.append(processor.batch_decode(ids, skip_special_tokens=True)[0])
+        scores.append(conf)
+
+    text = "\n".join(lines)
+    conf = sum(scores) / len(scores) if scores else 0.0
+    return text, conf
 
 
 def run_tts(text: str, out_wav: Path) -> bool:
@@ -72,6 +121,11 @@ def run_tts(text: str, out_wav: Path) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--engine", choices=["paddle", "trocr"], default="paddle")
+    ap.add_argument(
+        "--model",
+        default="dj0w/trocr-french-handwriting-v5",
+        help="modele TrOCR (francais manuscrit par defaut)",
+    )
     args = ap.parse_args()
 
     indir = inputs_dir()
@@ -80,7 +134,7 @@ def main() -> int:
         return guard(imgs, refs, indir)
 
     ref_text = refs[0].read_text(encoding="utf-8")
-    recognized, conf = run_htr(imgs[0], args.engine)
+    recognized, conf = run_htr(imgs[0], args.engine, args.model)
     tts_ok = run_tts(ref_text, BASE / "reference.wav")
 
     report = [
