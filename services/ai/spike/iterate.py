@@ -41,7 +41,7 @@ def run_iteration(
     wers, n_words = [], 0
     for copy in test_copies:
         reference = copy.with_suffix(".txt").read_text(encoding="utf-8")
-        report = evaluate(copy, reference, "qwen-local", "")
+        report = evaluate(copy, reference, "trocr", "")
         wers.append(report["wer"])
         n_words += report["n_words"]
 

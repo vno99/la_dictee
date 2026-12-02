@@ -6,4 +6,4 @@ pillow
 torch
 transformers
 sentencepiece
-pytest
+pytestpeft

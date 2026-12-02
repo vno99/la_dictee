@@ -70,6 +70,11 @@ def split_reference(reference: str, n_lines: int) -> list[str]:
     words = reference.split()
     if n_lines <= 0 or not words:
         return []
+    if n_lines > len(words):
+        raise ValueError(
+            f"{n_lines} lignes demandees pour {len(words)} mots : aucun decoupage "
+            "honnete n'est possible"
+        )
     base, extra = divmod(len(words), n_lines)
     parts, i = [], 0
     for k in range(n_lines):

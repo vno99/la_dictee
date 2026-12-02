@@ -11,3 +11,12 @@ def test_build_dataset_writes_one_example_per_detected_line(tmp_path, monkeypatc
 
     pairs = [(tmp_path / "copie.jpeg", "un deux trois quatre cinq six")]
     assert build_dataset(pairs, tmp_path / "ds") == 6
+
+
+def test_split_reference_refuses_more_lines_than_words():
+    import pytest
+
+    from preprocess import split_reference
+
+    with pytest.raises(ValueError):
+        split_reference("un deux trois", 10)

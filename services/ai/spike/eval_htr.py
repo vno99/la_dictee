@@ -28,6 +28,27 @@ def wer(reference: str, hypothesis: str) -> float:
     return prev[-1] / len(ref)
 
 
+def _raw_words(text: str) -> list[str]:
+    """Mots sans ponctuation ni majuscules, mais avec les accents."""
+    text = text.replace("’", "'").lower()
+    text = "".join(c if (c.isalnum() or c.isspace()) else " " for c in text)
+    return [w for w in text.split() if len(w) > 1]
+
+
+def accent_errors(reference: str, hypothesis: str) -> int:
+    """Nombre de mots ou seule la difference d'accent separe la reference de
+    la reconnaissance (mesure distincte du WER normalise)."""
+    ref_raw, hyp_raw = _raw_words(reference), _raw_words(hypothesis)
+    if len(ref_raw) != len(hyp_raw):
+        return 0
+    ref_norm, hyp_norm = normalize_words(reference), normalize_words(hypothesis)
+    return sum(
+        1
+        for a, b, na, nb in zip(ref_raw, hyp_raw, ref_norm, hyp_norm)
+        if na == nb and a != b
+    )
+
+
 def evaluate(image: Path, reference: str, engine: str, model_id: str) -> dict:
     """Transcrit `image` et mesure l'écart avec `reference`."""
     from run_spike import run_htr
@@ -36,6 +57,7 @@ def evaluate(image: Path, reference: str, engine: str, model_id: str) -> dict:
     return {
         "engine": engine,
         "wer": wer(reference, recognized),
+        "accent_errors": accent_errors(reference, recognized),
         "n_words": len(normalize_words(reference)),
         "confidence": confidence,
         "lines": recognized.splitlines(),

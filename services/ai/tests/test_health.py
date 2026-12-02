@@ -11,7 +11,7 @@ def test_health_reports_status_and_cuda_flag():
 
 
 def test_health_reports_cuda_flag_without_gpu(monkeypatch):
-    monkeypatch.setattr("torch.cuda.is_available", lambda: False)
-    from app.main import app as fresh_app
+    import app.main as main
 
-    assert TestClient(fresh_app).get("/health").json()["cuda"] is False
+    monkeypatch.setattr(main.torch.cuda, "is_available", lambda: False)
+    assert main.health()["cuda"] is False
