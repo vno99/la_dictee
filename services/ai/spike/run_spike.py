@@ -72,7 +72,37 @@ def run_htr(image_path: Path, engine: str, model_id: str):
     if engine == "lighton":
         return run_htr_lighton(image_path, model_id)
 
+    if engine == "qwen":
+        return run_htr_qwen(image_path, model_id)
+
     raise SystemExit(f"moteur HTR inconnu: {engine}")
+
+
+def run_htr_qwen(image_path: Path, model_id: str):
+    """Qwen3-VL via Ollama (API /api/generate). Pas de confiance -> 0.0."""
+    import base64
+    import json
+    import os
+    import urllib.request
+
+    host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
+    payload = json.dumps(
+        {
+            "model": model_id,
+            "prompt": "Transcris fidèlement le texte manuscrit de cette image, ligne par ligne, sans rien ajouter.",
+            "images": [base64.b64encode(Path(image_path).read_bytes()).decode("ascii")],
+            "stream": False,
+        }
+    ).encode("utf-8")
+
+    request = urllib.request.Request(
+        f"{host}/api/generate",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=600) as response:
+        body = json.loads(response.read().decode("utf-8"))
+    return body.get("response", "").strip(), 0.0
 
 
 def run_htr_lighton(image_path: Path, model_id: str):
@@ -215,7 +245,9 @@ def run_tts(text: str, out_wav: Path) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument(
-        "--engine", choices=["paddle", "trocr", "deepseek", "lighton"], default="paddle"
+        "--engine",
+        choices=["paddle", "trocr", "deepseek", "lighton", "qwen"],
+        default="paddle",
     )
     ap.add_argument(
         "--model",
