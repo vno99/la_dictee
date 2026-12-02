@@ -1,13 +1,21 @@
-FROM python:3.11-slim
+FROM nvidia/cuda:12.4.0-runtime-ubuntu22.04
 
 WORKDIR /app
 ENV PYTHONPATH=/app
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 python3-pip python-is-python3 \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip3 install --no-cache-dir -r requirements.txt \
+    --extra-index-url https://download.pytorch.org/whl/cu121
 
 COPY app ./app
 COPY tests ./tests
+# Le garde du spike doit pouvoir s'exécuter dans le conteneur (test_spike_guard).
+# Seul le script est copié : les copies d'élèves ne sont pas embarquées.
+COPY spike/run_spike.py ./spike/run_spike.py
 
 EXPOSE 8000
 
