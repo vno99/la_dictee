@@ -3,3 +3,7 @@ paddleocr
 paddlepaddle
 piper-tts
 pillow
+torch
+transformers
+sentencepiece
+pytest
