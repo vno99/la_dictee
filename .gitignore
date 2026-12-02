@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+out/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.venv_test/
+
+# SDD workspace (scratch, git-ignored)
+.superpowers/
+
+# Secrets / local env
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
