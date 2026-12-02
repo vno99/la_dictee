@@ -78,22 +78,17 @@ def main() -> int:
     ap.add_argument("--reference", required=True, type=Path)
     ap.add_argument(
         "--engine",
-        default="paddle",
-        choices=["paddle", "trocr", "deepseek", "lighton", "qwen", "qwen-local"],
+        default="qwen-local",
+        choices=["qwen-local"],
     )
     ap.add_argument("--model", default=None)
     args = ap.parse_args()
 
-    default_model = {
-        "deepseek": "deepseek-ai/DeepSeek-OCR",
-        "lighton": "lightonai/LightOnOCR-3-1B",
-        "qwen": "qwen3-vl:8b-instruct-q4_K_M",
-    }.get(args.engine, "dj0w/trocr-french-handwriting-v5")
     report = evaluate(
         args.image,
         args.reference.read_text(encoding="utf-8"),
         args.engine,
-        args.model or default_model,
+        args.model or "",
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0

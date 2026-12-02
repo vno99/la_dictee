@@ -1,10 +1,4 @@
-# Dépendances du spike (installées à part, sur GPU, uniquement pour le go/no-go)
-paddleocr
-paddlepaddle
-piper-tts
+# Dependances du spike (venv dedie, hote ou conteneur ai)
 pillow
-torch
-transformers
-sentencepiece
 pytest
-peft
+huggingface_hub
