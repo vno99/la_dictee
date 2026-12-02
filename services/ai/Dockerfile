@@ -12,6 +12,11 @@ COPY requirements.txt .
 RUN pip3 install --no-cache-dir -r requirements.txt \
     --extra-index-url https://download.pytorch.org/whl/cu121
 
+# llama-cpp-python : roue CUDA précompilée (la compilation depuis les sources
+# est trop longue pour un build d'image).
+RUN pip3 install --no-cache-dir llama-cpp-python \
+    --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cu121
+
 COPY app ./app
 COPY tests ./tests
 # Le garde du spike doit pouvoir s'exécuter dans le conteneur (test_spike_guard).

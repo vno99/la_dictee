@@ -75,7 +75,67 @@ def run_htr(image_path: Path, engine: str, model_id: str):
     if engine == "qwen":
         return run_htr_qwen(image_path, model_id)
 
+    if engine == "qwen-local":
+        return run_htr_qwen_local(image_path)
+
     raise SystemExit(f"moteur HTR inconnu: {engine}")
+
+
+def run_htr_qwen_local(image_path: Path):
+    """Qwen3-VL-8B Q4_K_M via llama-cpp-python, sans serveur.
+    Le GGUF et le mmproj sont telecharges dans le cache HuggingFace."""
+    import base64
+    import io
+
+    import llama_cpp.llama_chat_format as chat_format
+    from huggingface_hub import hf_hub_download
+    from llama_cpp import Llama
+    from PIL import Image
+
+    repo = "Qwen/Qwen3-VL-8B-Instruct-GGUF"
+    model_path = hf_hub_download(repo, "Qwen3VL-8B-Instruct-Q4_K_M.gguf")
+    mmproj_path = hf_hub_download(repo, "mmproj-Qwen3VL-8B-Instruct-F16.gguf")
+
+    handler_cls = (
+        getattr(chat_format, "Qwen3VLHandler", None)
+        or getattr(chat_format, "MTMDChatHandler", None)
+        or getattr(chat_format, "Qwen25VLChatHandler")
+    )
+    handler = handler_cls(clip_model_path=mmproj_path, verbose=False)
+    llm = Llama(
+        model_path=model_path,
+        chat_handler=handler,
+        n_gpu_layers=-1,
+        n_ctx=4096,
+        verbose=False,
+    )
+
+    # L'encodeur vision de llama.cpp sature la memoire sur une photo pleine
+    # resolution (3128x1937) : on ramene le grand cote a 1540 px.
+    image = Image.open(image_path).convert("RGB")
+    image.thumbnail((1540, 1540), Image.LANCZOS)
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=92)
+    encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+    completion = llm.create_chat_completion(
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "Transcris fidèlement le texte manuscrit de cette image, ligne par ligne, sans rien ajouter.",
+                    },
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:image/jpeg;base64,{encoded}"},
+                    },
+                ],
+            }
+        ],
+        max_tokens=1024,
+    )
+    return completion["choices"][0]["message"]["content"].strip(), 0.0
 
 
 def run_htr_qwen(image_path: Path, model_id: str):
@@ -246,7 +306,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--engine",
-        choices=["paddle", "trocr", "deepseek", "lighton", "qwen"],
+        choices=["paddle", "trocr", "deepseek", "lighton", "qwen", "qwen-local"],
         default="paddle",
     )
     ap.add_argument(

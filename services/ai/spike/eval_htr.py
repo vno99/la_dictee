@@ -57,7 +57,7 @@ def main() -> int:
     ap.add_argument(
         "--engine",
         default="paddle",
-        choices=["paddle", "trocr", "deepseek", "lighton", "qwen"],
+        choices=["paddle", "trocr", "deepseek", "lighton", "qwen", "qwen-local"],
     )
     ap.add_argument("--model", default=None)
     args = ap.parse_args()
