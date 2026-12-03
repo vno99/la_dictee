@@ -1,0 +1,4 @@
+# Dependances du spike (venv dedie, hote ou conteneur ai)
+pillow
+pytest
+huggingface_hub

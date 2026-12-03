@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+pytest
+httpx
+torch
+pillow
+numpy
+huggingface_hub
