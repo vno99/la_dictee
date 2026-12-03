@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import pg from 'pg';
-import { createUser, listUsers, setArchived, setPassword } from './users';
+import { createUser, isArchived, listUsers, setArchived, setPassword } from './users';
 import { authenticate } from './login';
 
 const dsn = process.env.DATABASE_URL;
@@ -72,4 +72,16 @@ test('setPassword and setArchived return false for a parent account', async () =
   });
   expect(await setPassword(parentId, 'changeme')).toBe(false);
   expect(await setArchived(parentId, true)).toBe(false);
+});
+
+test('isArchived reflects the archived state', async () => {
+  const username = `pupil-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const created = await createUser(username, 'changeme');
+  try {
+    expect(await isArchived(created.id)).toBe(false);
+    expect(await setArchived(created.id, true)).toBe(true);
+    expect(await isArchived(created.id)).toBe(true);
+  } finally {
+    await deleteUser(created.id);
+  }
 });

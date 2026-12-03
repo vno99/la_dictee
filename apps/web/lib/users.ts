@@ -83,3 +83,14 @@ export async function setArchived(userId: string, archived: boolean): Promise<bo
     return (rowCount ?? 0) > 0;
   });
 }
+
+/** Indique si le compte est archivé (false si l'id est inconnu). */
+export async function isArchived(userId: string): Promise<boolean> {
+  return withClient(async (client) => {
+    const { rows } = await client.query<{ archived_at: Date | null }>(
+      'SELECT archived_at FROM users WHERE id = $1',
+      [userId]
+    );
+    return rows[0]?.archived_at != null;
+  });
+}
