@@ -63,7 +63,8 @@ Le choix structurant était l'emplacement des moteurs d'IA (voix + lecture d'éc
 
 ## Architecture (vue d'ensemble)
 
-- **Front** Next.js : écrans parent (import, réglages, suivi) et élève (dictée, correction).
+- **Front** Next.js : écrans parent (import, réglages, suivi, comptes) et élève
+  (dictée, correction).
 - **API / orchestration** : couche applicative (Next.js server routes ou service Python
   dédié) qui pilote les services d'IA et la base.
 - **Services Python (GPU)** :
