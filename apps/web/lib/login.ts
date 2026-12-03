@@ -18,7 +18,7 @@ export async function authenticate(
   await client.connect();
   try {
     const { rows } = await client.query(
-      'SELECT id, password_hash, role FROM users WHERE username = $1',
+      'SELECT id, password_hash, role FROM users WHERE username = $1 AND archived_at IS NULL',
       [username]
     );
     const user = rows[0];
