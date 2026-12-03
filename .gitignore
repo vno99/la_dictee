@@ -1,10 +1,15 @@
-# Dependencies
+# =============================================================================
+# la_dictee — .gitignore
+# =============================================================================
+
+# Dépendances
 node_modules/
 
-# Build output
+# Build Next.js
 .next/
 out/
 *.tsbuildinfo
+next-env.d.ts
 
 # Python
 __pycache__/
@@ -13,11 +18,12 @@ __pycache__/
 .venv/
 .venv_test/
 .venv-db/
+.venv-spike/
 
-# SDD workspace (scratch, git-ignored)
+# Workspace SDD (scratch)
 .superpowers/
 
-# Secrets / local env
+# Secrets / environnement local
 .env
 .env.*
 !.env.example
@@ -25,4 +31,7 @@ __pycache__/
 # Logs
 *.log
 npm-debug.log*
-.venv-spike/
+
+# OS / éditeurs
+.DS_Store
+Thumbs.db
