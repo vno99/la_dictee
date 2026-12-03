@@ -11,13 +11,25 @@ Tout est **auto-hébergé** — aucune donnée ne sort de la machine.
 |---|---|
 | Front | Next.js 16 (App Router), TypeScript |
 | Base | PostgreSQL 16 |
+| Migrations | Python (`psycopg`, `bcrypt`) |
 | Services IA | Python, conteneur CUDA |
 | Assemblage | Docker Compose |
+
+## Configuration
+
+Toute la configuration vit dans `.env` (gitignoré). `.env.example` versionné sert de modèle :
+
+```bash
+cp .env.example .env
+# puis adaptez les valeurs, en particulier SESSION_SECRET et les mots de passe
+```
+
+Aucun défaut n'est codé dans le Makefile ou Compose : une variable manquante arrête la cible.
 
 ## Démarrage
 
 ```bash
-docker compose up -d
+make up
 ```
 
 | Service | Port |
@@ -25,6 +37,15 @@ docker compose up -d
 | `web` | 3300 |
 | `db` | 5438 |
 | `ai` | 8300 (`GET /health` → `{"status": "ok", "cuda": bool}`) |
+
+Les migrations sont un script Python lancé depuis l'hôte (via `make`), avec `DATABASE_URL`
+pointant sur `localhost:5438` :
+
+```bash
+make migrate
+```
+
+`make help` liste toutes les cibles.
 
 ## Spike HTR/TTS
 
